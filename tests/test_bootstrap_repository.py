@@ -129,9 +129,21 @@ class RepositoryBootstrapTests(unittest.TestCase):
         self.assertEqual(inventory(self.consumer), before)
         self.assertFalse((self.consumer / ".agent").exists())
 
+    def test_dotnet_generator_composes_with_common_preflight(self):
+        options = [*self.library_options, "--dotnet-generator"]
+        self.bootstrap(*options, "--check", code=1)
+        self.assertEqual(inventory(self.consumer), {})
+        self.bootstrap(*options)
+        self.assert_common_setup()
+        before = inventory(self.consumer)
+        self.bootstrap(*options, "--check")
+        self.assertEqual(before, inventory(self.consumer))
+        self.assertTrue((self.consumer / "tools/consumer-generation/config.json").is_file())
+
     def test_invalid_or_misplaced_library_options_do_not_write(self):
         for options, message in ((["--type", "library"], "requires --name"),
                                   (["--name", "unused"], "require --type library"),
+                                  (["--dotnet-generator"], "require --type library"),
                                   (self.library_options + ["--plugin-version", "invalid"], "semantic versioning"),
                                   (self.library_options + ["--name", "../escape"], "Invalid plugin/skill identifier")):
             with self.subTest(options=options):

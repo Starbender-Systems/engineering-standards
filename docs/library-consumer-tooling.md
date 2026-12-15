@@ -6,6 +6,8 @@ The design follows the separation used by the SharedPackages consumer tooling: c
 
 ## Bootstrap a new library
 
+For automatic .NET package discovery, framework-specific API extraction and generated recipes, see the [generator walkthrough](dotnet-library-skill-generator.md). Its optional profile passes a schema-version-1 inventory to this validator and bundler.
+
 The root [bootstrap command](../bootstrap.py) installs the complete common [repository setup](../templates/repository-bootstrap/README.md) plus the library consumer tooling. From this standards checkout, substitute an existing target directory and the library's real identity:
 
 ```text

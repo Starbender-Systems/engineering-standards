@@ -30,6 +30,7 @@
   "skills": {
     "sb-cpp-engineering": "skills/sb-cpp-engineering/SKILL.md",
     "sb-dotnet-engineering": "skills/sb-dotnet-engineering/SKILL.md",
+    "sb-dotnet-library-skill-generator": "skills/sb-dotnet-library-skill-generator/SKILL.md",
     "sb-kicad-engineering": "skills/sb-kicad-engineering/SKILL.md",
     "sb-python-engineering": "skills/sb-python-engineering/SKILL.md",
     "sb-repository-maintenance": "skills/sb-repository-maintenance/SKILL.md"
@@ -46,6 +47,8 @@
     "templates/AGENTS.md",
     "templates/CLAUDE.md",
     "templates/DEVELOPING.md",
+    "templates/dotnet-generator/config.json",
+    "templates/dotnet-generator/consumer-tooling.yml",
     "templates/library-consumer/.agents/plugins/marketplace.json",
     "templates/library-consumer/.github/workflows/consumer-tooling.yml",
     "templates/library-consumer/docs/consumers/adoption.md",

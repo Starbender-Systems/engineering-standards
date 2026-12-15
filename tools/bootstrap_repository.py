@@ -15,10 +15,11 @@ from validate_repository import validate
 
 def render_repository(source: Path, repository_type: str = "repository", *, name: str | None = None,
                       display_name: str | None = None, repository: str | None = None,
-                      library_ref: str | None = None, plugin_version: str | None = None) -> dict[str, bytes]:
+                      library_ref: str | None = None, plugin_version: str | None = None,
+                      dotnet_generator: bool = False) -> dict[str, bytes]:
     require(repository_type in ("repository", "library"), f"Unknown repository type: {repository_type}")
     library_options = (name, display_name, repository, library_ref, plugin_version)
-    require(repository_type == "library" or not any(option is not None for option in library_options),
+    require(repository_type == "library" or (not dotnet_generator and not any(option is not None for option in library_options)),
             "Library options require --type library")
     if repository_type == "library":
         require(all(value is not None for value in (name, display_name, repository)),
@@ -38,7 +39,7 @@ def render_repository(source: Path, repository_type: str = "repository", *, name
     files["tools/update_standards.py"] = safe_path(source, "tools/update_standards.py").read_bytes()
     if repository_type == "library":
         additions = render_profile(source, name, display_name, repository, library_ref or "HEAD",
-                                   plugin_version or "0.1.0")
+                                   plugin_version or "0.1.0", dotnet_generator)
         require(not files.keys() & additions.keys(), "Repository type additions overlap the common bootstrap")
         files.update(additions)
     return files
@@ -80,11 +81,12 @@ def main() -> int:
     parser.add_argument("--repository", help="HTTPS library repository URL")
     parser.add_argument("--library-ref", help="Declared library tag or commit (library default: HEAD)")
     parser.add_argument("--plugin-version", help="Independent consumer plugin version (library default: 0.1.0)")
+    parser.add_argument("--dotnet-generator", action="store_true", help="Opt in to .NET library analysis")
     args = parser.parse_args()
     try:
         return bootstrap(Path(__file__).resolve().parents[1], args.consumer, args.type, check=args.check,
                          name=args.name, display_name=args.display_name, repository=args.repository,
-                         library_ref=args.library_ref, plugin_version=args.plugin_version)
+                         library_ref=args.library_ref, plugin_version=args.plugin_version, dotnet_generator=args.dotnet_generator)
     except (StandardsError, ToolingError, OSError, UnicodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

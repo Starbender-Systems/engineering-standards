@@ -23,3 +23,27 @@ jobs:
         run: python tools/validate_repository.py
       - name: Test tools and temporary consumer synchronization
         run: python -m unittest discover -s tests -v
+
+  dotnet-generator:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: tools/dotnet-library-skill-generator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.405'
+      - run: dotnet restore DotNetLibrarySkillGenerator.slnx --locked-mode
+      - run: dotnet build DotNetLibrarySkillGenerator.slnx --no-restore
+      - run: dotnet test tests/Fixtures/Tests/Fixture.Tests.csproj -p:RestoreLockedMode=true
+      - run: dotnet test DotNetLibrarySkillGenerator.slnx --no-build
+        env:
+          GENERATOR_PYTHON: python

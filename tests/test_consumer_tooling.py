@@ -102,6 +102,24 @@ class ConsumerToolingTests(unittest.TestCase):
                                     env=env, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_dotnet_addon_remains_optional_and_sdk_free_to_install(self):
+        self.bootstrap("--dotnet-generator")
+        self.run_consumer()
+        self.assertTrue((self.library / "tools/dotnet-library-skill-generator/src/Surface.cs.source").is_file())
+        self.assertIn("--strict", (self.library / ".github/workflows/consumer-tooling.yml").read_text())
+        guide = next((self.library / "plugins").rglob("SKILL.md")).read_text()
+        self.assertIn("obj/project.assets.json", guide)
+        before = inventory(self.library)
+        self.bootstrap("--dotnet-generator", "--check")
+        self.assertEqual(before, inventory(self.library))
+
+    def test_plain_bootstrap_with_no_sdk_on_path(self):
+        launcher = [sys.executable, str(ROOT / "tools/bootstrap_library.py"), *map(str, self.args)]
+        result = subprocess.run(launcher, env=dict(os.environ, PATH=""), capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.library / "tools/dotnet-library-skill-generator").exists())
+        self.assertNotIn("setup-dotnet", (self.library / ".github/workflows/consumer-tooling.yml").read_text())
+
     def test_bootstrap_preserves_application_and_shared_snapshot_files(self):
         for name in ("AGENTS.md", "CLAUDE.md", "README.md", "DEVELOPING.md", ".github/existing.yml",
                      ".agent/manifest.yaml", ".agent/standards/general.md", "src/app.cs"):

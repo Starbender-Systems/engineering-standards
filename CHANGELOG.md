@@ -4,6 +4,8 @@ Guidance releases follow the [versioning policy](README.md#versioning): patches 
 
 ## Unreleased
 
+- Add the opt-in .NET library generator profile, maintainer skill, per-framework compiled API evidence, recipe validation and incremental consumer baseline. This is a backward-compatible minor addition. Existing library catalogs, packaging commands, synchronization scopes and plugin versions retain their contracts.
+
 - Require GitHub-hosted applications with .NET and controller code to build and run distinct .NET and controller test checks on every push and pull request, protect `main` with pull-request and passing-check requirements, and configure Dependabot pull requests for NuGet, npm, and GitHub Actions updates.
 
 ## 0.3.0 - 2026-10-22
