@@ -25,7 +25,7 @@ REQUIRED_WORKFLOWS = (
 ).split()
 REQUIRED_SKILLS = (
     "sb-cpp-engineering", "sb-dotnet-engineering", "sb-kicad-engineering",
-    "sb-python-engineering", "sb-repository-maintenance",
+    "sb-python-engineering", "sb-repository-maintenance", "sb-dotnet-library-skill-generator",
 )
 REQUIRED_TEMPLATES = (
     "AGENTS.md", "CLAUDE.md", "DEVELOPING.md", ".github/copilot-instructions.md",
@@ -36,6 +36,7 @@ REQUIRED_TEMPLATES = (
     ".github/prompts/investigate-bug.prompt.md", "repository-bootstrap/.agent/VERSION",
     "repository-bootstrap/.agent/manifest.yaml", "repository-bootstrap/README.md",
     "repository-bootstrap/.agent/.gitattributes",
+    "dotnet-generator/config.json", "dotnet-generator/consumer-tooling.yml",
     "library-consumer/.agents/plugins/marketplace.json",
     "library-consumer/.github/workflows/consumer-tooling.yml",
     "library-consumer/docs/consumers/catalog.json",
@@ -54,6 +55,7 @@ REQUIRED_FILES = (
     ".github/workflows/validate.yml",
     "tools/bootstrap_library.py", "tools/consumer_tooling.py", "docs/library-consumer-tooling.md",
     "bootstrap.py", "tools/bootstrap_repository.py", "update.py", "tools/update_standards.py",
+    "tools/dotnet-library-skill-generator/generator.py", "docs/dotnet-library-skill-generator.md",
 )
 IGNORED = {".git", ".venv", "__pycache__"}
 
@@ -125,6 +127,7 @@ def validate(root: Path) -> list[str]:
         check(len(folded) == len(set(folded)), "Shared paths collide on case-insensitive filesystems")
         # Validate optional profile JSON, identities, and links in its assembled consumer layout.
         render_profile(root, "example-library", "Example Library", "https://example.com/library", "HEAD")
+        render_profile(root, "example-library", "Example Library", "https://example.com/library", "HEAD", dotnet_generator=True)
     except (StandardsError, ToolingError, OSError, UnicodeError) as exc:
         errors.append(str(exc))
         return sorted(set(errors))
@@ -132,6 +135,8 @@ def validate(root: Path) -> list[str]:
     documents = {}
     for path in root.rglob("*.md"):
         relative = path.relative_to(root)
+        if relative.parts[:2] == ("tools", "dotnet-library-skill-generator") and {"bin", "obj", "TestResults"} & set(relative.parts):
+            continue
         if not set(relative.parts) & IGNORED:
             safe_path(root, relative.as_posix())
             documents[relative.as_posix()] = path.read_text(encoding="utf-8")

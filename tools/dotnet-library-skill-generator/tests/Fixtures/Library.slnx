@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Core/Core.csproj" />
+  <Project Path="Hosting/Hosting.csproj" />
+  <Project Path="CodeGen/CodeGen.csproj" />
+  <Project Path="Samples/Client.csproj" />
+  <Project Path="Tests/Fixture.Tests.csproj" />
+</Solution>

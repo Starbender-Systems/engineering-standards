@@ -22,6 +22,21 @@ MARKETPLACE = "native-smoke-tooling"
 
 @unittest.skipUnless(ENABLED, "Set ENGINEERING_NATIVE_PLUGIN_TESTS=1 to run installed CLI checks")
 class NativePluginTests(unittest.TestCase):
+    fixture = None
+
+    @classmethod
+    def setUpClass(cls):
+        if os.environ.get("ENGINEERING_NATIVE_DOTNET_FIXTURE") == "1":
+            sys.path.insert(0, str(ROOT / "tools/dotnet-library-skill-generator/tests"))
+            from lifecycle import command, commit, generator, prepare
+            temporary = tempfile.TemporaryDirectory(prefix="native-generated-consumer-")
+            cls.addClassCleanup(temporary.cleanup)
+            cls.fixture = Path(temporary.name).resolve() / "generated"
+            prepare(cls.fixture, "native-smoke")
+            command(cls.fixture, "git", "init", "-q")
+            commit(cls.fixture)
+            generator(cls.fixture, "generate", "--allow-restore", "--apply")
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="engineering-native-plugins-")
         self.addCleanup(self.temporary.cleanup)
@@ -35,12 +50,17 @@ class NativePluginTests(unittest.TestCase):
             path.write_bytes(data)
         self.environment = dict(
             os.environ,
+            CODEX_HOME=str(self.directory / "codex-config"),
             CLAUDE_CONFIG_DIR=str(self.directory / "claude-config"),
             COPILOT_HOME=str(self.directory / "copilot-config"),
             COPILOT_CACHE_HOME=str(self.directory / "copilot-cache"),
             COPILOT_AUTO_UPDATE="false",
             DISABLE_AUTOUPDATER="1",
         )
+        if self.fixture:
+            shutil.copytree(self.fixture, self.source, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns(".git", "obj", "bin"))
+        (self.directory / "codex-config").mkdir()
         self.run_command("git", "init", "--quiet", str(self.source))
         self.run_command("git", "-C", str(self.source), "-c", "user.name=Fixture",
                          "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false",
@@ -61,9 +81,11 @@ class NativePluginTests(unittest.TestCase):
 
     def extract_bundle(self, agent):
         output = self.directory / "bundle"
+        inventory = self.source / "tools/consumer-generation/inventory.json"
+        options = ["--inventory", str(inventory)] if inventory.exists() else []
         self.run_command(sys.executable, str(self.source / "tools/consumer_tooling.py"),
                          "bundle", str(self.source), "--agent", agent, "--output", str(output),
-                         "--allow-dirty-preview")
+                         "--allow-dirty-preview", *options)
         extracted = self.directory / "extracted with spaces"
         with zipfile.ZipFile(next(output.glob("*.zip"))) as archive:
             archive.extractall(extracted)
@@ -119,6 +141,16 @@ class NativePluginTests(unittest.TestCase):
         skills = json.loads(self.run_command("copilot", "skill", "list", "--json"))
         self.assertFalse(any(s["name"] == PLUGIN and s["enabled"] for s in skills))
         self.assertTrue((path / "SKILL.md").is_file())
+
+    @unittest.skipUnless(shutil.which("codex"), "Codex CLI unavailable")
+    def test_codex_local_discovery(self):
+        extracted = self.extract_bundle("codex")
+        options = self.run_command("codex", "plugin", "--help")
+        if "marketplace" not in options:
+            self.skipTest("Installed Codex CLI lacks local marketplace commands")
+        self.run_command("codex", "plugin", "marketplace", "add", "./" + extracted.name, "--json")
+        listing = self.run_command("codex", "plugin", "list", "--marketplace", MARKETPLACE, "--available", "--json")
+        self.assertIn(PLUGIN, json.dumps(json.loads(listing)))
 
     def test_claude_bundle(self):
         self.check_claude("claude")

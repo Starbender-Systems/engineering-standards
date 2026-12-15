@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
+    <PackageId>Fixture.Text</PackageId>
+    <PackageVersion>1.2.3</PackageVersion>
+    <AssemblyName>Text.Contracts</AssemblyName>
+    <RootNamespace>Example.Text</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CodeGen/CodeGen.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"
+                      PrivateAssets="all" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net10.0" />
+  </ItemGroup>
+</Project>

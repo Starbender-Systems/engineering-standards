@@ -1,0 +1,44 @@
+name: Validate consumer tooling
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.405'
+      - name: Check compiled API, recipes and local package examples
+        shell: bash
+        run: |
+          python tools/dotnet-library-skill-generator/generator.py validate --allow-build --allow-restore --strict --json > "${{ runner.temp }}/consumer-report.json"
+      - name: Compare with the pull request base
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_COMMIT"
+          if test -f "$RUNNER_TEMP/base/tools/consumer-generation/baseline.json"; then
+            python tools/dotnet-library-skill-generator/generator.py diff --allow-build --baseline "$RUNNER_TEMP/base" --json > "$RUNNER_TEMP/compatibility.json"
+          fi
+      - name: Validate portable inputs and assemble preview
+        run: |
+          python tools/consumer_tooling.py validate . --inventory tools/consumer-generation/inventory.json
+          python tools/consumer_tooling.py bundle . --agent all --inventory tools/consumer-generation/inventory.json --output "${{ runner.temp }}/consumer-tooling" --allow-dirty-preview
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: '{{plugin_name}}-preview'
+          path: |
+            ${{ runner.temp }}/consumer-tooling/
+            ${{ runner.temp }}/consumer-report.json
+            ${{ runner.temp }}/compatibility.json
+          if-no-files-found: error

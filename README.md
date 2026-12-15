@@ -95,6 +95,8 @@ The consumer manifest's release must exactly match the local checkout. Selection
 
 Use `bootstrap.py --type library` as above for the common setup plus a consumer catalog, integration skill/plugin, validation workflow, and standalone packaging tool. Build plugins for Codex, Claude Code, or GitHub Copilot with `consumer_tooling.py bundle --agent codex|claude|copilot`; `--agent all` builds one combined archive from the same skill and references. Omitting `--agent` retains the Codex default. For a library that already has customized baseline instructions, [the library tooling guide](docs/library-consumer-tooling.md) also documents the add-on-only `tools/bootstrap_library.py` command. Generated files are locally owned; standards sync does not install, overwrite, or publish a plugin. Existing consumers need no manifest changes. The starter catalog is empty until maintainers document actual library capabilities.
 
+For C# libraries, the [optional .NET generator](docs/dotnet-library-skill-generator.md) discovers packages and compiles consumer integration examples. Add `--dotnet-generator` to a library bootstrap to install it.
+
 ## Manifest contract and ownership
 
 Both `.yaml` manifests use **JSON-form YAML (the JSON subset of YAML 1.2)**: quoted keys and strings, arrays and objects, no comments, anchors, custom tags, or block-style YAML. This deliberate subset allows unambiguous parsing with Python's standard library. Unsupported syntax, duplicate keys, unknown keys/identifiers, and version mismatches fail with an error.

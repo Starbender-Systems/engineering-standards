@@ -46,7 +46,7 @@ class ToolTests(unittest.TestCase):
 
     def source_copy(self):
         source = self.directory / "source"
-        shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns(".git", "__pycache__", ".venv"))
+        shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns(".git", "__pycache__", ".venv", "bin", "obj", "TestResults"))
         return source
 
     def test_bootstrap_sync_idempotence_and_check_preserve_local_files(self):

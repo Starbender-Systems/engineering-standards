@@ -30,7 +30,7 @@ class UpdateTests(unittest.TestCase):
         cls.source_temp = tempfile.TemporaryDirectory(prefix="standards-update-release-")
         cls.addClassCleanup(cls.source_temp.cleanup)
         cls.source = Path(cls.source_temp.name).resolve() / "release source"
-        shutil.copytree(ROOT, cls.source, ignore=shutil.ignore_patterns(".git", "__pycache__", ".venv"))
+        shutil.copytree(ROOT, cls.source, ignore=shutil.ignore_patterns(".git", "__pycache__", ".venv", "bin", "obj", "TestResults"))
         current = (ROOT / "VERSION").read_text().strip().split(".")
         cls.version = f"{current[0]}.{int(current[1]) + 1}.0"
         cls.tag = "v" + cls.version

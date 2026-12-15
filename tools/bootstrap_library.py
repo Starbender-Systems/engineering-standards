@@ -13,7 +13,7 @@ from consumer_tooling import (
 
 
 def render_profile(source: Path, name: str, display_name: str, repository: str,
-                   library_ref: str, plugin_version: str = "0.1.0") -> dict[str, bytes]:
+                   library_ref: str, plugin_version: str = "0.1.0", dotnet_generator: bool = False) -> dict[str, bytes]:
     slug(name)
     plugin_name = slug(name + "-consumer")
     for label, value in (("display name", display_name), ("repository", repository),
@@ -53,6 +53,33 @@ def render_profile(source: Path, name: str, display_name: str, repository: str,
         files[destination] = data
     runtime = source / "tools/consumer_tooling.py"
     files["tools/consumer_tooling.py"] = runtime.read_bytes()
+    if dotnet_generator:
+        prefix = "tools/dotnet-library-skill-generator/"
+        # Copy an explicit source pin. Build outputs, fixtures, and machine configuration stay local.
+        for filename in ("global.json", "Directory.Build.props", "Directory.Build.targets", "generator.py",
+                         "analysis.py", "authoring.py", "knowledge.py", "src/Contracts.csproj",
+                         "src/Surface.cs", "src/Program.cs", "README.md"):
+            destination = prefix + filename + (".source" if filename.endswith(".cs") else "")
+            files[destination] = safe_path(source, prefix + filename).read_bytes()
+        profile = "templates/dotnet-generator/"
+        files["tools/consumer-generation/config.json"] = safe_path(source, profile + "config.json").read_bytes()
+        workflow = ".github/workflows/consumer-tooling.yml"
+        files[workflow] = render(safe_path(source, profile + "consumer-tooling.yml").read_text("utf-8")).encode()
+        files["docs/consumers/index.md"] = (
+            f"# {display_name} consumer catalog\n\n"
+            "Find application capabilities in the [recipe index](recipes/README.md) or [catalog](catalog.json). "
+            "Check the [package versions](packages.md) and [adoption guidance](adoption.md) before integrating.\n"
+        ).encode()
+        files["docs/consumers/packages.md"] = f"# {display_name} packages\n".encode()
+        files["docs/consumers/recipes/README.md"] = b"# Integration recipes\n"
+        skill_path = f"plugins/{plugin_name}/skills/{plugin_name}/SKILL.md"
+        files[skill_path] += (
+            b"\nFor .NET projects, check PackageReference and Directory.Packages.props against the resolved "
+            b"packages.lock.json and obj/project.assets.json for the application's target framework. "
+            b"A ProjectReference may replace a package. Use NuGet version semantics. Read the bundled package "
+            b"guide for exact verified versions, explicitly tested ranges and known incompatibilities. "
+            b"For an unverified version, inspect the installed contract or report the limitation.\n"
+        )
     validate_files(files)
     return files
 
@@ -84,13 +111,13 @@ def write_additions(consumer: Path, files: dict[str, bytes], additions: list[str
 
 
 def bootstrap(source: Path, consumer: Path, name: str, display_name: str, repository: str,
-              library_ref: str, plugin_version: str = "0.1.0", check: bool = False) -> int:
+              library_ref: str, plugin_version: str = "0.1.0", check: bool = False, dotnet_generator: bool = False) -> int:
     source = source.resolve()
     consumer = absolute_path(consumer)
     require(consumer.is_dir(), f"Library repository does not exist: {consumer}")
     require(not consumer.is_relative_to(source) and not source.is_relative_to(consumer),
             "Standards source and library repository must not overlap")
-    files = render_profile(source, name, display_name, repository, library_ref, plugin_version)
+    files = render_profile(source, name, display_name, repository, library_ref, plugin_version, dotnet_generator)
     additions = plan_additions(consumer, files)
     for path in additions:
         print(f"ADD {path}")
@@ -111,10 +138,11 @@ def main() -> int:
     parser.add_argument("--library-ref", required=True, help="Declared library Git tag or commit; HEAD for a new library")
     parser.add_argument("--plugin-version", default="0.1.0", help="Independent consumer plugin version")
     parser.add_argument("--check", action="store_true", help="Read-only: exit 1 for missing files, 2 for conflicts")
+    parser.add_argument("--dotnet-generator", action="store_true", help="Add the optional pinned C# analyzer and workflow")
     args = parser.parse_args()
     try:
         return bootstrap(Path(__file__).resolve().parents[1], args.consumer, args.name, args.display_name,
-                         args.repository, args.library_ref, args.plugin_version, args.check)
+                         args.repository, args.library_ref, args.plugin_version, args.check, args.dotnet_generator)
     except (ToolingError, OSError, UnicodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
